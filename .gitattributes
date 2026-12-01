@@ -1,0 +1,4 @@
+# LF siempre: scripts y Dockerfile se ejecutan en Linux dentro del contenedor.
+* text=auto eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf

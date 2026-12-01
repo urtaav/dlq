@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>dlq · download queue</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ff5b1f'/%3E%3Cpath d='M11 4h2v6.5h3l-4 4.5-4-4.5h3z' fill='%23120d0a'/%3E%3Crect x='5' y='16.5' width='14' height='2' rx='1' fill='%23120d0a'/%3E%3Crect x='7.5' y='20' width='9' height='1.6' rx='.8' fill='%23120d0a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="dlq, inicio">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M11 3h2v7h3l-4 5-4-5h3z"/><rect x="5" y="17" width="14" height="2" rx="1"/><rect x="7.5" y="20.5" width="9" height="1.6" rx=".8"/></svg></span>
+      <span class="brand-name">dlq</span>
+      <span class="brand-tag">download queue</span>
+    </a>
+
+    <div class="status" id="status" data-state="idle">
+      <svg class="dial" viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="dial-track" cx="18" cy="18" r="15" />
+        <circle class="dial-fill" id="dialFill" cx="18" cy="18" r="15" pathLength="100" />
+      </svg>
+      <span class="status-dot"></span>
+      <span class="status-text" id="statusText">Conectando…</span>
+      <button class="status-skip" id="btnSkip" type="button" hidden>Saltar</button>
+    </div>
+
+    <div class="top-actions">
+      <span class="chip chip-cookie" id="cookieChip" title="Sesión para Instagram / X">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="14.5" cy="14.5" r="1"/><circle cx="15" cy="8.5" r=".8"/></svg>
+        <span id="cookieText">Sin sesión</span>
+      </span>
+      <span class="chip chip-version" id="versionChip">yt-dlp —</span>
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="Ajustes" title="Ajustes">
+        <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Columna izquierda: pegar links -->
+    <section class="composer" aria-labelledby="composerTitle">
+      <div class="composer-head">
+        <h1 id="composerTitle">Pega links.<br /><em>dlq se encarga.</em></h1>
+        <p>Uno o cien. Video o MP3. Se descargan en orden, con pausa entre cada uno para que nadie te bloquee.</p>
+      </div>
+
+      <form class="slot" id="form" autocomplete="off">
+        <div class="slot-field">
+          <label class="slot-label" for="links">
+            <span>Links</span>
+            <output class="slot-count" id="linkCount">0</output>
+          </label>
+          <textarea id="links" name="links" rows="5" spellcheck="false"
+            placeholder="https://www.youtube.com/watch?v=…&#10;https://www.instagram.com/reel/…&#10;https://x.com/usuario/status/…&#10;&#10;También puedes pegar texto con links mezclados."></textarea>
+          <button class="slot-paste" id="btnPaste" type="button">
+            <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+            Pegar
+          </button>
+        </div>
+
+        <ul class="preview" id="preview" aria-live="polite"></ul>
+
+        <fieldset class="mode">
+          <legend class="sr-only">Formato</legend>
+          <label><input type="radio" name="mode" value="video" checked />
+            <span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Video <small>MP4</small></span>
+          </label>
+          <label><input type="radio" name="mode" value="audio" />
+            <span><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Audio <small>MP3</small></span>
+          </label>
+          <i class="mode-thumb" aria-hidden="true"></i>
+        </fieldset>
+
+        <fieldset class="quality" id="quality">
+          <legend>Calidad</legend>
+          <div class="quality-opts" id="qualityOpts"></div>
+        </fieldset>
+
+        <button class="cta" id="btnAdd" type="submit">
+          <span>Agregar a la cola</span>
+          <kbd>Ctrl</kbd><kbd>↵</kbd>
+        </button>
+      </form>
+
+      <dl class="meters" id="meters">
+        <div data-filter="pending"><dt>En cola</dt><dd id="mPending">0</dd></div>
+        <div data-filter="active"><dt>Activa</dt><dd id="mActive">0</dd></div>
+        <div data-filter="completed"><dt>Listas</dt><dd id="mDone">0</dd></div>
+        <div data-filter="failed"><dt>Fallidas</dt><dd id="mFailed">0</dd></div>
+      </dl>
+    </section>
+
+    <!-- Columna derecha: la cola -->
+    <section class="board" aria-labelledby="boardTitle">
+      <div class="board-head">
+        <h2 id="boardTitle">Cola</h2>
+        <nav class="filters" id="filters" role="tablist" aria-label="Filtrar">
+          <button role="tab" data-filter="all" aria-selected="true">Todo</button>
+          <button role="tab" data-filter="pending" aria-selected="false">En cola</button>
+          <button role="tab" data-filter="completed" aria-selected="false">Listas</button>
+          <button role="tab" data-filter="failed" aria-selected="false">Fallidas</button>
+        </nav>
+        <div class="board-actions">
+          <button class="ghost" id="btnPause" type="button">
+            <svg class="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>
+            <span>Pausar</span>
+          </button>
+          <button class="ghost" id="btnRetryFailed" type="button">
+            <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Reintentar fallidas</span>
+          </button>
+          <button class="ghost" id="btnClear" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+            <span>Limpiar terminadas</span>
+          </button>
+        </div>
+      </div>
+
+      <ol class="list" id="list"></ol>
+
+      <div class="empty" id="empty">
+        <svg viewBox="0 0 24 24"><path d="M12 3v11M7.5 10 12 14.5 16.5 10"/><path d="M5 18h14M8 21h8"/></svg>
+        <h3>Nada por aquí todavía</h3>
+        <p>Pega links a la izquierda. Funciona con YouTube, Instagram, X, TikTok, Facebook, Threads, Reddit, Vimeo, SoundCloud, Twitch y <a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md" target="_blank" rel="noopener">más de mil sitios</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tarjeta de cada descarga -->
+  <template id="itemTpl">
+    <li class="item">
+      <div class="item-sweep" aria-hidden="true"></div>
+      <div class="item-thumb"><img alt="" loading="lazy" referrerpolicy="no-referrer" /><span class="item-mono"></span></div>
+      <div class="item-body">
+        <div class="item-title"></div>
+        <div class="item-meta">
+          <span class="tag tag-platform"></span>
+          <span class="tag tag-format"></span>
+          <span class="item-uploader"></span>
+        </div>
+        <div class="item-readout"></div>
+        <div class="item-error" hidden></div>
+        <div class="item-files" hidden></div>
+      </div>
+      <div class="item-side">
+        <span class="badge"></span>
+        <div class="item-actions"></div>
+      </div>
+      <div class="item-bar" aria-hidden="true"><i></i></div>
+    </li>
+  </template>
+
+  <!-- Ajustes -->
+  <dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+    <form method="dialog" class="sheet-inner" id="settingsForm">
+      <header class="sheet-head">
+        <h2 id="settingsTitle">Ajustes</h2>
+        <button class="icon-btn" value="cancel" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+
+      <section class="sheet-section">
+        <h3>Pausa anti-bloqueo</h3>
+        <p class="hint">Segundos de espera entre una descarga y la siguiente. Instagram y X bloquean rápido si descargas muchos seguidos.</p>
+        <div class="range">
+          <input type="range" id="delay" min="0" max="120" step="5" />
+          <output id="delayOut">20 s</output>
+        </div>
+      </section>
+
+      <section class="sheet-section">
+        <h3>Valores por defecto</h3>
+        <div class="grid-2">
+          <label class="field"><span>Video</span><select id="defVideo"></select></label>
+          <label class="field"><span>Audio</span><select id="defAudio"></select></label>
+        </div>
+      </section>
+
+      <section class="sheet-section">
+        <h3>Sesión (Instagram, X, contenido privado)</h3>
+        <p class="cookie-state" id="cookieState"></p>
+        <ol class="steps">
+          <li>En tu navegador, inicia sesión en la red social.</li>
+          <li>Exporta las cookies en formato <code>cookies.txt</code> (Netscape) con una extensión como <em>Get cookies.txt LOCALLY</em>.</li>
+          <li>Guarda el archivo como <code>data/cookies.txt</code> dentro de la carpeta del proyecto. No hace falta reiniciar.</li>
+        </ol>
+        <p class="hint warn">El archivo da acceso a tus cuentas: no lo compartas ni lo subas a git (ya está en <code>.gitignore</code>).</p>
+      </section>
+
+      <section class="sheet-section">
+        <h3>Archivos</h3>
+        <p class="hint">Todo se guarda en la carpeta <code>downloads/</code> del proyecto (o la que pongas en <code>DOWNLOAD_PATH</code> del <code>.env</code>). También puedes bajarlos desde cada tarjeta.</p>
+      </section>
+
+      <footer class="sheet-foot">
+        <button class="ghost" value="cancel">Cancelar</button>
+        <button class="cta cta-sm" id="btnSaveSettings" value="default">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

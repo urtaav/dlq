@@ -1,0 +1,20 @@
+# Datos locales: descargas, base de datos y sesión
+downloads/
+data/
+cookies.txt
+# Certificados propios de esta laptop (p. ej. antivirus)
+certs/
+*.db
+*.db-*
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.*
+
+__pycache__/
+*.pyc
+.venv/

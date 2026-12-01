@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.*
+downloads/
+data/
+**/__pycache__
+**/*.pyc
+*.md
+compose.yaml

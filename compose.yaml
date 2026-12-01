@@ -1,0 +1,28 @@
+name: dlq
+
+services:
+  dlq:
+    build: .
+    image: dlq:latest
+    container_name: dlq
+    # Solo accesible desde esta laptop, no desde la red local.
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8000"
+    environment:
+      DEFAULT_DELAY: ${DEFAULT_DELAY:-20}
+      AUTO_UPDATE_YTDLP: ${AUTO_UPDATE_YTDLP:-1}
+    volumes:
+      - ${DOWNLOAD_PATH:-./downloads}:/downloads
+      - ./data:/data
+      # Certificados extra (antivirus/proxy que inspecciona HTTPS). Ver README.
+      - ./certs:/certs:ro
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
